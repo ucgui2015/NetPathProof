@@ -141,7 +141,9 @@ mod tests {
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
             listener.local_addr().unwrap()
         };
-        let attempts = measure(&[address], 1, Duration::from_secs(2));
+        // Windows retries a refused connection for about two seconds before reporting it,
+        // so the timeout must be longer than that. The default task timeout is five seconds.
+        let attempts = measure(&[address], 1, Duration::from_secs(5));
         assert_eq!(attempts[0].error, Some(codes::TCP_REFUSED));
         let data = to_data(&attempts);
         assert_eq!(data["succeeded"], 0);
