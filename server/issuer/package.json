@@ -1,0 +1,19 @@
+{
+  "name": "@netpathproof/issuer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "NetPathProof check-code issuing service (Cloudflare Workers compatible, WebCrypto only)",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit -p .",
+    "gen-vectors": "node scripts/gen-test-vectors.ts",
+    "issue-dev": "node scripts/issue-dev.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.0"
+  }
+}

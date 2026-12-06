@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "id": "c_sample0000000001",
+  "issuer": {
+    "id": "sp_sample",
+    "name": { "en": "Sample Service", "zh-Hans": "示例服务", "ru": "Пример сервиса" }
+  },
+  "purpose": {
+    "en": "Check the connection to our servers.",
+    "zh-Hans": "检测到我们服务器的连接。"
+  },
+  "report": { "email": "netops@example.com" },
+  "tasks": [
+    { "kind": "dns", "host": "example.com" },
+    { "kind": "tcp", "host": "example.com", "port": 443, "count": 5 },
+    { "kind": "tls", "host": "example.com" },
+    { "kind": "trace", "host": "example.com" }
+  ]
+}

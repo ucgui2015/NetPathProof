@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: i18n, issuer, client UI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Locale files are complete and consistent
+        run: node scripts/check-i18n.mjs
+      - name: Test vectors are up to date
+        run: pnpm gen:vectors && git diff --exit-code spec/test-vectors
+      - run: pnpm test:issuer
+      - run: pnpm typecheck
+      - run: pnpm build:client
+
+  core:
+    name: core and CLI (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+        if: matrix.os == 'ubuntu-latest'
+      - run: cargo clippy -p npp-core -p npp-cli --all-targets -- -D warnings
+      - name: Tests without the public test key
+        run: cargo test -p npp-core -p npp-cli
+      - name: Tests with the public test key
+        run: cargo test -p npp-core -p npp-cli --features npp-core/dev-keys
+      - run: cargo build -p npp-cli --release
+
+  # The graphical client needs platform toolchains (WebView2, Xcode, Android NDK).
+  # Desktop and mobile build jobs are added when the first release is prepared.

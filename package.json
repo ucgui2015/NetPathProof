@@ -1,0 +1,15 @@
+{
+  "name": "netpathproof",
+  "private": true,
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@11.1.2",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "test:issuer": "pnpm --filter @netpathproof/issuer test",
+    "typecheck": "pnpm -r --if-present typecheck && pnpm --filter @netpathproof/client check",
+    "build:client": "pnpm --filter @netpathproof/client build",
+    "dev:client": "pnpm --filter @netpathproof/client dev",
+    "gen:vectors": "pnpm --filter @netpathproof/issuer gen-vectors"
+  }
+}

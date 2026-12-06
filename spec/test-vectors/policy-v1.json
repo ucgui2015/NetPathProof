@@ -1,0 +1,197 @@
+{
+  "description": "Target policy cases. See spec/check-code-v1.md section 8.",
+  "hosts": [
+    {
+      "host": "example.com",
+      "allowed": true
+    },
+    {
+      "host": "game.example.co.jp",
+      "allowed": true
+    },
+    {
+      "host": "xn--80ak6aa92e.com",
+      "allowed": true
+    },
+    {
+      "host": "8.8.8.8",
+      "allowed": true
+    },
+    {
+      "host": "203.0.113.10",
+      "allowed": true
+    },
+    {
+      "host": "2001:4860:4860::8888",
+      "allowed": true
+    },
+    {
+      "host": "[2001:4860:4860::8888]",
+      "allowed": true
+    },
+    {
+      "host": "localhost",
+      "allowed": false
+    },
+    {
+      "host": "printer.local",
+      "allowed": false
+    },
+    {
+      "host": "db.internal",
+      "allowed": false
+    },
+    {
+      "host": "nas.lan",
+      "allowed": false
+    },
+    {
+      "host": "intranet",
+      "allowed": false
+    },
+    {
+      "host": "127.0.0.1",
+      "allowed": false
+    },
+    {
+      "host": "0.0.0.0",
+      "allowed": false
+    },
+    {
+      "host": "10.1.2.3",
+      "allowed": false
+    },
+    {
+      "host": "172.16.0.1",
+      "allowed": false
+    },
+    {
+      "host": "172.31.255.255",
+      "allowed": false
+    },
+    {
+      "host": "172.32.0.1",
+      "allowed": true
+    },
+    {
+      "host": "192.168.1.1",
+      "allowed": false
+    },
+    {
+      "host": "169.254.169.254",
+      "allowed": false
+    },
+    {
+      "host": "100.64.0.1",
+      "allowed": false
+    },
+    {
+      "host": "100.127.255.255",
+      "allowed": false
+    },
+    {
+      "host": "100.128.0.1",
+      "allowed": true
+    },
+    {
+      "host": "224.0.0.1",
+      "allowed": false
+    },
+    {
+      "host": "255.255.255.255",
+      "allowed": false
+    },
+    {
+      "host": "::1",
+      "allowed": false
+    },
+    {
+      "host": "::",
+      "allowed": false
+    },
+    {
+      "host": "fe80::1",
+      "allowed": false
+    },
+    {
+      "host": "fd00::1",
+      "allowed": false
+    },
+    {
+      "host": "fc00::1",
+      "allowed": false
+    },
+    {
+      "host": "ff02::1",
+      "allowed": false
+    },
+    {
+      "host": "::ffff:10.0.0.1",
+      "allowed": false
+    },
+    {
+      "host": "::ffff:8.8.8.8",
+      "allowed": true
+    },
+    {
+      "host": "64:ff9b::a00:1",
+      "allowed": false
+    },
+    {
+      "host": "2130706433",
+      "allowed": false
+    },
+    {
+      "host": "10.1",
+      "allowed": false
+    },
+    {
+      "host": "0x7f000001",
+      "allowed": false
+    },
+    {
+      "host": "010.1.2.3",
+      "allowed": false
+    },
+    {
+      "host": "08.8.8.8",
+      "allowed": false
+    },
+    {
+      "host": "example.com.",
+      "allowed": true
+    },
+    {
+      "host": "EXAMPLE.COM",
+      "allowed": true
+    },
+    {
+      "host": "-bad.example.com",
+      "allowed": false
+    },
+    {
+      "host": "bad..example.com",
+      "allowed": false
+    },
+    {
+      "host": "exa mple.com",
+      "allowed": false
+    },
+    {
+      "host": "fe80::1%eth0",
+      "allowed": false
+    },
+    {
+      "host": "::2",
+      "allowed": false
+    },
+    {
+      "host": "1::2::3",
+      "allowed": false
+    },
+    {
+      "host": "",
+      "allowed": false
+    }
+  ]
+}

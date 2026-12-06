@@ -1,0 +1,21 @@
+[package]
+name = "npp-cli"
+description = "NetPathProof command-line client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "npp"
+path = "src/main.rs"
+
+[features]
+# Accept check codes signed with the PUBLIC test key. For development and internal trials only.
+dev-keys = ["npp-core/dev-keys"]
+
+[dependencies]
+npp-core.workspace = true
+serde_json.workspace = true
+clap = { version = "4", features = ["derive"] }

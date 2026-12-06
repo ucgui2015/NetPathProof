@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "updated": "2026-12-06",
+  "note": "Sample set for development. The production list is chosen per region and needs legal review before release. Do not add restricted services here without that review.",
+  "sets": [
+    {
+      "id": "global-basic",
+      "name": {
+        "en": "Common services",
+        "zh-Hans": "常用服务",
+        "zh-Hant": "常用服務",
+        "ja": "よく使われるサービス",
+        "ru": "Популярные сервисы",
+        "fa": "سرویس‌های رایج",
+        "ar": "الخدمات الشائعة",
+        "tr": "Yaygın hizmetler"
+      },
+      "targets": [
+        { "id": "cloudflare", "host": "www.cloudflare.com", "port": 443 },
+        { "id": "apple", "host": "www.apple.com", "port": 443 },
+        { "id": "microsoft", "host": "www.microsoft.com", "port": 443 },
+        { "id": "wikipedia", "host": "www.wikipedia.org", "port": 443 },
+        { "id": "github", "host": "github.com", "port": 443 }
+      ]
+    }
+  ]
+}

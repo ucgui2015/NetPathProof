@@ -1,0 +1,49 @@
+{
+  "description": "NetPathProof check-code v1 test vectors. The signing key is a PUBLIC test key: production builds must not trust it.",
+  "spec": "spec/check-code-v1.md",
+  "signing_key": {
+    "seed_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "public_key_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+    "key_id_hex": "56475aa7"
+  },
+  "code": {
+    "bytes_hex": "00443214c74254b635cf",
+    "text": "0123456789ABCDEF",
+    "display": "0123-4567-89AB-CDEF",
+    "accepted_inputs": [
+      "0123456789ABCDEF",
+      "0123-4567-89AB-CDEF",
+      "0123-4567-89ab-cdef",
+      " 0123 4567 89AB CDEF ",
+      "Ol23456789ABCDEF"
+    ],
+    "rejected_inputs": [
+      "",
+      "ABCD",
+      "0123456789ABCDEF0",
+      "0123456789ABCDEU",
+      "0123456789ABCDE*"
+    ],
+    "lookup_id": "54b8212311327d003f6870f089051dfc",
+    "enc_key_hex": "a4c891b49e2bb9a91b72b85025f42d80d65fa344e259718e279430d29a9ed24e",
+    "nonce_hex": "ccd03622bcaa2cc9c0849027"
+  },
+  "cases": [
+    {
+      "name": "valid",
+      "expect_error": null,
+      "payload_utf8": "{\"v\":1,\"id\":\"c_3f9a1c0e7b2d4a68\",\"iat\":1796550000,\"exp\":4102444800,\"issuer\":{\"id\":\"sp_demo\",\"name\":{\"en\":\"Example Games\",\"zh-Hans\":\"示例游戏\",\"ru\":\"Пример Геймс\",\"ar\":\"ألعاب المثال\"}},\"purpose\":{\"en\":\"Diagnose connection problems with our game servers.\",\"zh-Hans\":\"排查与游戏服务器的连接问题。\"},\"report\":{\"email\":\"netops@example.com\"},\"tasks\":[{\"kind\":\"dns\",\"host\":\"example.com\"},{\"kind\":\"tcp\",\"host\":\"example.com\",\"port\":443,\"count\":3},{\"kind\":\"tls\",\"host\":\"example.com\"},{\"kind\":\"trace\",\"host\":\"example.com\"}]}",
+      "container_b64url": "TlBDMQBWR1qnDcADz_U4nH-P7WN7K7rkw1sUOomKLQBOOR7p4ystoqYRB7DbaHVkZfgBONOG7dszN-txvDAK9uVc_NboJZptC3sidiI6MSwiaWQiOiJjXzNmOWExYzBlN2IyZDRhNjgiLCJpYXQiOjE3OTY1NTAwMDAsImV4cCI6NDEwMjQ0NDgwMCwiaXNzdWVyIjp7ImlkIjoic3BfZGVtbyIsIm5hbWUiOnsiZW4iOiJFeGFtcGxlIEdhbWVzIiwiemgtSGFucyI6IuekuuS-i-a4uOaIjyIsInJ1Ijoi0J_RgNC40LzQtdGAINCT0LXQudC80YEiLCJhciI6Itij2YTYudin2Kgg2KfZhNmF2KvYp9mEIn19LCJwdXJwb3NlIjp7ImVuIjoiRGlhZ25vc2UgY29ubmVjdGlvbiBwcm9ibGVtcyB3aXRoIG91ciBnYW1lIHNlcnZlcnMuIiwiemgtSGFucyI6IuaOkuafpeS4jua4uOaIj-acjeWKoeWZqOeahOi_nuaOpemXrumimOOAgiJ9LCJyZXBvcnQiOnsiZW1haWwiOiJuZXRvcHNAZXhhbXBsZS5jb20ifSwidGFza3MiOlt7ImtpbmQiOiJkbnMiLCJob3N0IjoiZXhhbXBsZS5jb20ifSx7ImtpbmQiOiJ0Y3AiLCJob3N0IjoiZXhhbXBsZS5jb20iLCJwb3J0Ijo0NDMsImNvdW50IjozfSx7ImtpbmQiOiJ0bHMiLCJob3N0IjoiZXhhbXBsZS5jb20ifSx7ImtpbmQiOiJ0cmFjZSIsImhvc3QiOiJleGFtcGxlLmNvbSJ9XX0",
+      "blob_b64url": "AQd-z0ABz6IN238L4ZRqrrxaqYvSCNvUB8-eGF4aRBR1FmAP17LnWDYhapYKSWbR8WLQTxCxMdvfLMvt9Bp185cQ1Uz_s_yGSRsmowGoaQBEKTNRwHc_j8nxvOWv_J_4jG0Zx5EhnuUbJcj5_DlOqT2XRJmQ21XRfbhDlkg37QX12hce63m8x-BPiRw_JgvsDOuY85H28F9zHlSXDLRH6x_wqSfU74TnTC2__XLLPl76kOR0h7Cy6HwnZav4rAIZYO2Ee_Z0SlExbeUxoSPXCKrNvel8Zow0Uga467s8669eSR02G5TdX1K4bloi01AZ40imwbkNOQ43XJAEBcX-JURPJdCA0RamF1kh4YKuVBogQ1_2BctWCZGHRUS6zhx3eMNUKXNCiFRCeMx9-LHjnGPqLLLu_uEnI9nYalPhuvs6bemXlJ9vwuV2Iyq5E8KSG9oJdF9Sp-Tm5awXlz9TDwMsEu7Wb2rCqB4nMqwEN2YBR6cjVRuaxr47KEwLWhPXquGOCtq7v5ghYIN3O3rVBHZVoMCFroVmugQ8SZxAvW39mJ-6cea08idDLb4a5-FQnS5AuLzxRsfMXW7Rta2O_9sscO3kv4uSeBT4tvVvMfluLNQWRfLDBM1tCYJvJAv7K8sWpMbvUkQuOmUjcAV828sXz28F7B3HA4jAgDkfOWekc8vhK8pob6Mg_RJq_BtjCS7Mk2gzaCMal_F3R-rQtjnPKl46bL-OqONXCGQmm4T3DshIZJpwuRsvz0TYQgbFKEVgfxsNsuGVnT-KF69cV-5Rvk2aE-OYLTOOplw0NDono3pZD5rLh5cqUpaH6bX2sVGQZFybAO_27U_qqw7tFti9Dw",
+      "link": "https://example.org/c/AQd-z0ABz6IN238L4ZRqrrxaqYvSCNvUB8-eGF4aRBR1FmAP17LnWDYhapYKSWbR8WLQTxCxMdvfLMvt9Bp185cQ1Uz_s_yGSRsmowGoaQBEKTNRwHc_j8nxvOWv_J_4jG0Zx5EhnuUbJcj5_DlOqT2XRJmQ21XRfbhDlkg37QX12hce63m8x-BPiRw_JgvsDOuY85H28F9zHlSXDLRH6x_wqSfU74TnTC2__XLLPl76kOR0h7Cy6HwnZav4rAIZYO2Ee_Z0SlExbeUxoSPXCKrNvel8Zow0Uga467s8669eSR02G5TdX1K4bloi01AZ40imwbkNOQ43XJAEBcX-JURPJdCA0RamF1kh4YKuVBogQ1_2BctWCZGHRUS6zhx3eMNUKXNCiFRCeMx9-LHjnGPqLLLu_uEnI9nYalPhuvs6bemXlJ9vwuV2Iyq5E8KSG9oJdF9Sp-Tm5awXlz9TDwMsEu7Wb2rCqB4nMqwEN2YBR6cjVRuaxr47KEwLWhPXquGOCtq7v5ghYIN3O3rVBHZVoMCFroVmugQ8SZxAvW39mJ-6cea08idDLb4a5-FQnS5AuLzxRsfMXW7Rta2O_9sscO3kv4uSeBT4tvVvMfluLNQWRfLDBM1tCYJvJAv7K8sWpMbvUkQuOmUjcAV828sXz28F7B3HA4jAgDkfOWekc8vhK8pob6Mg_RJq_BtjCS7Mk2gzaCMal_F3R-rQtjnPKl46bL-OqONXCGQmm4T3DshIZJpwuRsvz0TYQgbFKEVgfxsNsuGVnT-KF69cV-5Rvk2aE-OYLTOOplw0NDono3pZD5rLh5cqUpaH6bX2sVGQZFybAO_27U_qqw7tFti9Dw#0123-4567-89AB-CDEF"
+    },
+    {
+      "name": "expired",
+      "expect_error": "code.expired",
+      "payload_utf8": "{\"v\":1,\"id\":\"c_expired000000000\",\"iat\":1700000000,\"exp\":1700003600,\"issuer\":{\"id\":\"sp_demo\",\"name\":{\"en\":\"Example Games\",\"zh-Hans\":\"示例游戏\",\"ru\":\"Пример Геймс\",\"ar\":\"ألعاب المثال\"}},\"purpose\":{\"en\":\"Diagnose connection problems with our game servers.\",\"zh-Hans\":\"排查与游戏服务器的连接问题。\"},\"report\":{\"email\":\"netops@example.com\"},\"tasks\":[{\"kind\":\"dns\",\"host\":\"example.com\"},{\"kind\":\"tcp\",\"host\":\"example.com\",\"port\":443,\"count\":3},{\"kind\":\"tls\",\"host\":\"example.com\"},{\"kind\":\"trace\",\"host\":\"example.com\"}]}",
+      "container_b64url": "TlBDMQBWR1qnclfwtrFKwLZ2CTwUX-Tzjs7lyO0qVATIRdveXzjKaLQne12CrDcoMDxi88hu-oGbjt7EeGykLMaW_5GTrEL7CXsidiI6MSwiaWQiOiJjX2V4cGlyZWQwMDAwMDAwMDAiLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMzYwMCwiaXNzdWVyIjp7ImlkIjoic3BfZGVtbyIsIm5hbWUiOnsiZW4iOiJFeGFtcGxlIEdhbWVzIiwiemgtSGFucyI6IuekuuS-i-a4uOaIjyIsInJ1Ijoi0J_RgNC40LzQtdGAINCT0LXQudC80YEiLCJhciI6Itij2YTYudin2Kgg2KfZhNmF2KvYp9mEIn19LCJwdXJwb3NlIjp7ImVuIjoiRGlhZ25vc2UgY29ubmVjdGlvbiBwcm9ibGVtcyB3aXRoIG91ciBnYW1lIHNlcnZlcnMuIiwiemgtSGFucyI6IuaOkuafpeS4jua4uOaIj-acjeWKoeWZqOeahOi_nuaOpemXrumimOOAgiJ9LCJyZXBvcnQiOnsiZW1haWwiOiJuZXRvcHNAZXhhbXBsZS5jb20ifSwidGFza3MiOlt7ImtpbmQiOiJkbnMiLCJob3N0IjoiZXhhbXBsZS5jb20ifSx7ImtpbmQiOiJ0Y3AiLCJob3N0IjoiZXhhbXBsZS5jb20iLCJwb3J0Ijo0NDMsImNvdW50IjozfSx7ImtpbmQiOiJ0bHMiLCJob3N0IjoiZXhhbXBsZS5jb20ifSx7ImtpbmQiOiJ0cmFjZSIsImhvc3QiOiJleGFtcGxlLmNvbSJ9XX0",
+      "blob_b64url": "AQd-z0ABz6IN2wCcEu0u3OCTUG-NZ6-KEIIL6ax-5G1xkBzK4A70v_wzXOrnEKKTvTcULNuq2cyFhHLYQd4pXU0zH0-4yHVe3xkmowGoaQBEKTNRwHc_j8mnoqynv5ms2WpLxcUlz-MTJcj5_DlOqT2XRJCW3lDRfbhDlkg37QX12hIY63u4w-dBiRw_JgvsDOuY85H28F9zHlSXDLRH6x_wqSfU74TnTC2__XLLPl76kOR0h7Cy6HwnZav4rAIZYO2Ee_Z0SlExbeUxoSPXCKrNvel8Zow0Uga467s8669eSR02G5TdX1K4bloi01AZ40imwbkNOQ43XJAEBcX-JURPJdCA0RamF1kh4YKuVBogQ1_2BctWCZGHRUS6zhx3eMNUKXNCiFRCeMx9-LHjnGPqLLLu_uEnI9nYalPhuvs6bemXlJ9vwuV2Iyq5E8KSG9oJdF9Sp-Tm5awXlz9TDwMsEu7Wb2rCqB4nMqwEN2YBR6cjVRuaxr47KEwLWhPXquGOCtq7v5ghYIN3O3rVBHZVoMCFroVmugQ8SZxAvW39mJ-6cea08idDLb4a5-FQnS5AuLzxRsfMXW7Rta2O_9sscO3kv4uSeBT4tvVvMfluLNQWRfLDBM1tCYJvJAv7K8sWpMbvUkQuOmUjcAV828sXz28F7B3HA4jAgDkfOWekc8vhK8pob6Mg_RJq_BtjCS7Mk2gzaCMal_F3R-rQtjnPKl46bL-OqONXCGQmm4T3DshIZJpwuRsvz0TYQgbFKEVgfxsNsuGVnT-KF69cV-5Rvk2aE-OYLTOOplw0NDono3pZD5rLh5cqUpaH6bX2sVGQfu1uZ0KZBInJJ6Igd_pa9Q",
+      "link": "https://example.org/c/AQd-z0ABz6IN2wCcEu0u3OCTUG-NZ6-KEIIL6ax-5G1xkBzK4A70v_wzXOrnEKKTvTcULNuq2cyFhHLYQd4pXU0zH0-4yHVe3xkmowGoaQBEKTNRwHc_j8mnoqynv5ms2WpLxcUlz-MTJcj5_DlOqT2XRJCW3lDRfbhDlkg37QX12hIY63u4w-dBiRw_JgvsDOuY85H28F9zHlSXDLRH6x_wqSfU74TnTC2__XLLPl76kOR0h7Cy6HwnZav4rAIZYO2Ee_Z0SlExbeUxoSPXCKrNvel8Zow0Uga467s8669eSR02G5TdX1K4bloi01AZ40imwbkNOQ43XJAEBcX-JURPJdCA0RamF1kh4YKuVBogQ1_2BctWCZGHRUS6zhx3eMNUKXNCiFRCeMx9-LHjnGPqLLLu_uEnI9nYalPhuvs6bemXlJ9vwuV2Iyq5E8KSG9oJdF9Sp-Tm5awXlz9TDwMsEu7Wb2rCqB4nMqwEN2YBR6cjVRuaxr47KEwLWhPXquGOCtq7v5ghYIN3O3rVBHZVoMCFroVmugQ8SZxAvW39mJ-6cea08idDLb4a5-FQnS5AuLzxRsfMXW7Rta2O_9sscO3kv4uSeBT4tvVvMfluLNQWRfLDBM1tCYJvJAv7K8sWpMbvUkQuOmUjcAV828sXz28F7B3HA4jAgDkfOWekc8vhK8pob6Mg_RJq_BtjCS7Mk2gzaCMal_F3R-rQtjnPKl46bL-OqONXCGQmm4T3DshIZJpwuRsvz0TYQgbFKEVgfxsNsuGVnT-KF69cV-5Rvk2aE-OYLTOOplw0NDono3pZD5rLh5cqUpaH6bX2sVGQfu1uZ0KZBInJJ6Igd_pa9Q#0123-4567-89AB-CDEF"
+    }
+  ]
+}

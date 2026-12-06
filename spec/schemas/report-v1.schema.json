@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://netpathproof.org/spec/report-v1.schema.json",
+  "title": "NetPathProof report v1",
+  "type": "object",
+  "required": ["v", "config_id", "preset_id", "issuer_id", "started_at", "finished_at", "client", "environment", "results"],
+  "properties": {
+    "v": { "const": 1 },
+    "config_id": { "type": ["string", "null"] },
+    "preset_id": { "type": ["string", "null"] },
+    "issuer_id": { "type": ["string", "null"] },
+    "started_at": { "type": "integer" },
+    "finished_at": { "type": "integer" },
+    "client": {
+      "type": "object",
+      "required": ["app", "app_version", "core_version", "platform", "os_version", "locale"],
+      "properties": {
+        "app": { "type": "string" },
+        "app_version": { "type": "string" },
+        "core_version": { "type": "string" },
+        "platform": { "enum": ["windows", "macos", "linux", "android", "ios", "harmonyos", "unknown"] },
+        "os_version": { "type": ["string", "null"] },
+        "locale": { "type": "string" }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": ["network_type", "carrier", "proxy", "public_ip"],
+      "properties": {
+        "network_type": { "enum": ["wifi", "cellular", "ethernet", "other", "unknown"] },
+        "carrier": { "type": ["string", "null"] },
+        "proxy": { "enum": ["none", "system_proxy", "vpn", "unknown"] },
+        "proxy_signals": { "type": "array", "items": { "type": "string" } },
+        "public_ip": { "type": ["string", "null"] }
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "kind", "target", "status", "started_at", "duration_ms"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 0 },
+          "kind": { "type": "string" },
+          "target": { "type": "string" },
+          "status": { "enum": ["ok", "failed", "unsupported", "skipped"] },
+          "error": {
+            "type": "object",
+            "required": ["code"],
+            "properties": { "code": { "type": "string" }, "detail": { "type": "string" } }
+          },
+          "started_at": { "type": "integer" },
+          "duration_ms": { "type": "integer", "minimum": 0 },
+          "data": { "type": "object" }
+        }
+      }
+    }
+  }
+}
