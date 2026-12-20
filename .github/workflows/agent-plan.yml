@@ -1,0 +1,134 @@
+# Stage 2. A maintainer approves the specification: the label spec:approved on the issue, or the
+# comment "/npp approve spec <code>". The planning agent writes the acceptance tests and a plan,
+# and this workflow opens a draft pull request with them. Gate 2: a maintainer approves the plan
+# on that pull request, which starts agent-dev.yml.
+#
+# With the repository variable APPROVAL_MODE set to 'code', the label no longer approves: only
+# the comment with a one-time code does.
+name: "Agent 2: plan and acceptance tests"
+
+on:
+  issues:
+    types: [labeled]
+  # Started by agent-command.yml once it has checked the one-time code. Starting a workflow
+  # needs write access.
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  # Every label added to the issue starts this workflow. The suffix keeps the runs that do nothing
+  # (any other label) out of the queue of the runs that do something.
+  group: agent-issue-${{ github.event.issue.number || inputs.issue }}-${{ github.event_name == 'workflow_dispatch' || (github.event.label.name == 'spec:approved' && vars.APPROVAL_MODE != 'code') }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  ISSUE: ${{ github.event.issue.number || inputs.issue }}
+  APPROVAL_MODE: ${{ vars.APPROVAL_MODE }}
+
+jobs:
+  needs-code:
+    if: github.event.label.name == 'spec:approved' && vars.APPROVAL_MODE == 'code'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: scripts/automation/label-needs-code.sh "$ISSUE" spec:approved "approve spec"
+
+  prepare:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'spec:approved' && !github.event.issue.pull_request && vars.APPROVAL_MODE != 'code')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check the issue number
+        if: github.event_name == 'workflow_dispatch'
+        run: scripts/automation/require-issue.sh "$ISSUE"
+      - name: Only people with write access approve a specification
+        if: github.event_name == 'issues'
+        env:
+          SENDER: ${{ github.event.sender.login }}
+          SENDER_TYPE: ${{ github.event.sender.type }}
+        run: scripts/automation/require-write.sh "$SENDER" "$SENDER_TYPE"
+      - name: Collect the agent's inputs
+        run: scripts/automation/collect-context.sh plan "$ISSUE" context
+      - name: Pick the branch to work on
+        id: ref
+        env:
+          BRANCH: agent/issue-${{ github.event.issue.number || inputs.issue }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          # Planning again for the same issue continues on its branch instead of starting over.
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$DEFAULT_BRANCH" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: agent-in
+          path: context
+          retention-days: 14
+
+  agent:
+    needs: prepare
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_agent-run.yml
+    with:
+      role: plan
+      ref: ${{ needs.prepare.outputs.ref }}
+      context-artifact: agent-in
+    secrets:
+      XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+
+  publish:
+    needs: [prepare, agent]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Check out the pipeline (trusted)
+        uses: actions/checkout@v7
+        with:
+          path: trusted
+          persist-credentials: false
+      - name: Check out a clean copy of the branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+          path: repo
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-out-plan
+          path: out
+      - name: Open the draft pull request for approval
+        working-directory: repo
+        env:
+          BASE: ${{ needs.agent.outputs.base-sha }}
+        run: |
+          "$GITHUB_WORKSPACE/trusted/scripts/automation/publish-plan.sh" "$ISSUE" "$GITHUB_WORKSPACE/out" "$BASE"

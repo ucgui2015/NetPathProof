@@ -62,7 +62,7 @@ produced yet. Translations other than English are drafts awaiting native review.
 
 | Path | What | State |
 | --- | --- | --- |
-| `docs/` | Product analysis, architecture, i18n design (in Chinese) | written |
+| `docs/` | Product analysis, architecture, i18n design, [automated development pipeline](docs/automation.md) (in Chinese) | written |
 | `spec/` | Check-code and report specifications, JSON Schemas, shared test vectors | draft v1 |
 | `crates/core` | Shared Rust core: check codes, signature verification, target policy, probes, reports | DNS and TCP probes, proxy detection |
 | `crates/cli` | `npp` command-line client | working |

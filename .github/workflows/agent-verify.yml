@@ -1,0 +1,116 @@
+# Stage 4. Independent verification of a pull request by a second agent that starts from a fresh
+# context: it gets the approved specification, the plan and the code, and none of the developer
+# agent's reasoning. The workflow runs the project checks itself and combines the two results
+# into the 'agent-verify' commit status that branch protection requires.
+#
+# Started by agent-dev.yml after each development round. A maintainer can also add the label
+# agent:verify to any pull request from a branch of this repository.
+#
+# Gate 3 comes after this: a person reviews, approves and merges.
+name: "Agent 4: verification"
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: string
+      round:
+        description: Development round being verified
+        default: "1"
+        type: string
+  pull_request_target:
+    types: [labeled]
+
+permissions: {}
+
+concurrency:
+  # Every label added to the pull request starts this workflow. The suffix keeps the runs that do nothing
+  # (any other label) out of the queue of the runs that do something.
+  group: agent-verify-${{ github.event.pull_request.number || inputs.pr }}-${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'agent:verify' }}
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  PR: ${{ github.event.pull_request.number || inputs.pr }}
+  ROUND: ${{ inputs.round || '1' }}
+  APPROVAL_MODE: ${{ vars.APPROVAL_MODE }}
+
+jobs:
+  prepare:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'agent:verify'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    outputs:
+      sha: ${{ steps.pr.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Only people with write access ask for verification
+        if: github.event_name == 'pull_request_target'
+        env:
+          SENDER: ${{ github.event.sender.login }}
+          SENDER_TYPE: ${{ github.event.sender.type }}
+        run: scripts/automation/require-write.sh "$SENDER" "$SENDER_TYPE"
+      - name: Check that the pull request is open and from this repository
+        id: pr
+        run: |
+          info=$(gh api "repos/$GH_REPO/pulls/$PR")
+          [ "$(jq -r .state <<<"$info")" = open ] || { echo "::error::#$PR is not open"; exit 1; }
+          # The verifier runs the code under test next to an API key. Code from a fork is not
+          # run that way: push the branch to this repository first if you want it verified.
+          [ "$(jq -r .head.repo.full_name <<<"$info")" = "$GH_REPO" ] || { echo "::error::#$PR comes from a fork"; exit 1; }
+          echo "sha=$(jq -r .head.sha <<<"$info")" >> "$GITHUB_OUTPUT"
+      - name: Collect the agent's inputs
+        run: scripts/automation/collect-context.sh verify "$PR" context
+      - uses: actions/upload-artifact@v7
+        with:
+          name: agent-in
+          path: context
+          retention-days: 14
+
+  agent:
+    needs: prepare
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_agent-run.yml
+    with:
+      role: verify
+      ref: ${{ needs.prepare.outputs.sha }}
+      context-artifact: agent-in
+      pre-verify: true
+    secrets:
+      XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+
+  publish:
+    needs: [prepare, agent]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      statuses: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-out-verify
+          path: out
+      - name: Record the result
+        env:
+          SHA: ${{ needs.prepare.outputs.sha }}
+          CHECKS: ${{ needs.agent.outputs.checks }}
+          MAX_DEV_ROUNDS: ${{ vars.MAX_DEV_ROUNDS || '3' }}
+        run: scripts/automation/publish-verify.sh "$PR" out "$SHA" "${CHECKS:-failure}" "$ROUND"

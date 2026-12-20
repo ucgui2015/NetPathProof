@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(scripts/automation/verify.sh *)",
+      "Bash(cargo fmt *)",
+      "Bash(cargo clippy *)",
+      "Bash(cargo test *)",
+      "Bash(cargo check *)",
+      "Bash(cargo build *)",
+      "Bash(node scripts/check-i18n.mjs)",
+      "Bash(pnpm test:issuer)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm build:client)",
+      "Bash(pnpm gen:vectors)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(gh pr create *)",
+      "Bash(gh workflow run *)",
+      "Bash(gh label *)",
+      "Bash(scripts/automation/bootstrap-github.sh *)",
+      "Bash(scripts/automation/setup-chat-approval.sh *)"
+    ],
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force *)",
+      "Bash(git push * -f *)",
+      "Bash(git push * main)",
+      "Bash(git push * main:*)",
+      "Bash(git push * HEAD:main)",
+      "Bash(git push * HEAD:refs/heads/main)",
+      "Bash(gh pr merge *)",
+      "Bash(gh pr review *)",
+      "Bash(gh release *)",
+      "Bash(gh secret *)",
+      "Bash(gh variable *)",
+      "Bash(gh repo delete *)",
+      "Bash(cargo publish *)",
+      "Bash(pnpm publish *)",
+      "Bash(npm publish *)",
+      "Bash(sudo *)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.p12)",
+      "Read(./**/*.p8)",
+      "Read(./**/*.jks)",
+      "Read(./**/*.keystore)",
+      "Read(./**/*.mobileprovision)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": true,
+    "filesystem": {
+      "allowWrite": ["~/.cargo", "~/.rustup", "~/Library/pnpm", "~/Library/Caches/pnpm", "~/.local/share/pnpm", "~/.cache/pnpm"]
+    },
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "crates.io",
+        "*.crates.io",
+        "registry.npmjs.org"
+      ]
+    }
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/automation/stop-gate.sh",
+            "timeout": 900
+          }
+        ]
+      }
+    ]
+  }
+}
