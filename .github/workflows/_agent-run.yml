@@ -1,0 +1,194 @@
+# Runs one coding agent (Grok Build, headless) for one stage. Called by the agent-*.yml
+# workflows.
+#
+# This job is where untrusted things happen: the agent reads issue text, writes code and runs
+# it. So the job is given as little as possible:
+#   - a read-only token (it cannot push, comment, label or start workflows)
+#   - the agent's API key, and nothing else secret; the commands the agent runs do not see it
+#     (scripts/automation/grok/ci-config.toml)
+#   - its inputs as files (.agent-in/), collected by an earlier job
+# What it produces leaves as an artifact: a patch and the files in .agent-out/. A later job, on
+# a fresh runner the agent never touched, decides what to do with them.
+name: "Agent: run"
+
+on:
+  workflow_call:
+    inputs:
+      role:
+        description: spec, plan, dev or verify
+        required: true
+        type: string
+      ref:
+        description: Branch or commit the agent works on
+        required: true
+        type: string
+      context-artifact:
+        description: Artifact holding the agent's input files
+        required: true
+        type: string
+      pre-verify:
+        description: Run the project checks before the agent starts and give it the log
+        type: boolean
+        default: false
+    secrets:
+      XAI_API_KEY:
+        required: true
+    outputs:
+      base-sha:
+        description: Commit the agent started from
+        value: ${{ jobs.run.outputs.base-sha }}
+      checks:
+        description: Outcome of the project checks (success or failure), when pre-verify is set
+        value: ${{ jobs.run.outputs.checks }}
+
+permissions: {}
+
+jobs:
+  run:
+    name: ${{ inputs.role }} agent
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      base-sha: ${{ steps.base.outputs.sha }}
+      checks: ${{ steps.checks.outcome }}
+    env:
+      # The agent's sandbox lets it write inside the repository and under /tmp, nowhere else.
+      # Cargo and pnpm keep their caches in the home directory by default, where a build
+      # started by the agent could not write. Put them where it can.
+      CARGO_HOME: /tmp/cargo-home
+      npm_config_store_dir: /tmp/pnpm-store
+      pnpm_config_store_dir: /tmp/pnpm-store
+    steps:
+      # The pipeline's own scripts always come from the default branch, never from the branch
+      # the agent works on.
+      - name: Check out the pipeline (trusted)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: trusted
+          persist-credentials: false
+
+      - name: Check out the work tree
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          path: work
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: base
+        run: echo "sha=$(git -C work rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Hand the agent its inputs
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.context-artifact }}
+          path: work/.agent-in
+      # stop-gate.sh reads this to decide whether the Stop gate applies (developer agent only).
+      - name: Record the agent's role
+        env:
+          ROLE: ${{ inputs.role }}
+        run: printf '%s\n' "$ROLE" > work/.agent-in/role
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: work/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: work/pnpm-lock.yaml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: work
+      - run: pnpm install --frozen-lockfile
+        working-directory: work
+
+      # The result of the checks is decided here, by the workflow, before the agent runs. The
+      # verifier agent reads the log but cannot change the outcome.
+      - name: Project checks
+        id: checks
+        if: inputs.pre-verify
+        continue-on-error: true
+        working-directory: work
+        run: |
+          set -o pipefail
+          "$GITHUB_WORKSPACE/trusted/scripts/automation/verify.sh" --all 2>&1 | tee .agent-in/verify.log
+
+      - name: Install Grok Build
+        env:
+          GROK_VERSION: ${{ vars.GROK_VERSION }}
+        run: |
+          # An empty version installs the current stable release. Set the repository variable
+          # GROK_VERSION to pin one.
+          curl -fsSL https://x.ai/cli/install.sh | bash -s $GROK_VERSION
+          echo "$HOME/.grok/bin" >> "$GITHUB_PATH"
+          # Grok Build's sandbox uses bubblewrap on Linux to protect its own configuration, and
+          # Ubuntu 24.04 blocks the unprivileged user namespaces bubblewrap needs. Both lines are
+          # about letting the sandbox start, on a runner that is thrown away afterwards.
+          command -v bwrap >/dev/null || sudo apt-get install -y -q bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      # For the job log: which version runs, and which rule files it loads from the work tree.
+      - name: Show what the agent will load
+        continue-on-error: true
+        working-directory: work
+        run: |
+          grok --version
+          grok --trust inspect < /dev/null || grok inspect < /dev/null
+        timeout-minutes: 2
+
+      - name: Run the agent
+        id: agent
+        continue-on-error: true
+        env:
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          # One model per role, each optional: a cheaper one reads issues, and a different one
+          # from the developer's makes the verifier more independent.
+          GROK_MODEL: ${{ inputs.role == 'verify' && vars.GROK_VERIFY_MODEL || inputs.role == 'spec' && vars.GROK_SPEC_MODEL || vars.GROK_MODEL }}
+          GROK_EFFORT: ${{ vars.GROK_EFFORT }}
+          AGENT_SANDBOX: ${{ vars.AGENT_SANDBOX }}
+          GROK_DISABLE_AUTOUPDATER: "1"
+          AGENT_WORKDIR: ${{ github.workspace }}/work
+          ROLE: ${{ inputs.role }}
+        run: |
+          "$GITHUB_WORKSPACE/trusted/scripts/automation/run-agent.sh" "$ROLE" \
+            "$GITHUB_WORKSPACE/trusted/scripts/automation/prompts/$ROLE.md"
+
+      - name: Collect what the agent produced
+        if: always() && steps.base.outputs.sha != ''
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: |
+          mkdir -p out work/.agent-out
+          cp -R work/.agent-out/. out/
+          cd work
+          # Everything the agent changed, committed or not, as one patch against where it started.
+          # Its own inputs and outputs are left out (they are ignored by .gitignore; the second
+          # command covers an agent that changed .gitignore).
+          git add -A
+          git rm -r -q --cached --ignore-unmatch .agent-in .agent-out
+          git diff --cached --binary "$BASE" -- > ../out/changes.patch
+          cd ..
+          size=$(wc -c < out/changes.patch)
+          echo "patch: $size bytes"
+          if [ "$size" -gt 2000000 ]; then
+            echo "::error::The agent's patch is larger than 2 MB. It is not passed on."
+            rm out/changes.patch
+            exit 1
+          fi
+          ls -la out
+
+      - name: Pass the result on
+        if: always() && steps.base.outputs.sha != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: agent-out-${{ inputs.role }}
+          path: out
+          include-hidden-files: true
+          retention-days: 14

@@ -1,0 +1,12 @@
+# Installed as ~/.grok/config.toml on the CI runner by run-agent.sh. It is the runner's own
+# ("user") configuration, so it applies whatever the checked-out branch contains, and the
+# sandbox makes it read-only to the agent.
+#
+# The agent's API key sits in the environment of the grok process. Without this policy every
+# command the agent runs (cargo test, build scripts, the code it just wrote) would inherit it.
+# Leaving the default excludes on drops every variable whose name contains KEY, SECRET or TOKEN
+# before a command starts; the Actions runtime variables go too.
+[shell_environment_policy]
+inherit = "all"
+ignore_default_excludes = false
+exclude = ["ACTIONS_*"]

@@ -1,0 +1,28 @@
+# Project rules for Grok Build. They load when the folder is trusted: `/hooks-trust` (or
+# `grok --trust`) on your machine, `--trust` in the pipeline (scripts/automation/run-agent.sh).
+#
+# Grok Build also reads .claude/settings.json, so this file only holds what is specific to it:
+#   - shared with Claude Code, from .claude/settings.json: the deny rules for pushing, merging,
+#     releasing and reading secrets, and the Stop hook (scripts/automation/stop-gate.sh)
+#   - only here: the pipeline's own files are off limits. Claude Code is the tool the
+#     maintainer uses to change those, so the rule is not in the shared file.
+#
+# A project config contributes only [permission], [mcp_servers] and [plugins]. The sandbox
+# profile and the permission mode come from the command line or from ~/.grok/config.toml.
+#
+# A deny rule tells the agent "no" the moment it tries, which is cheaper than letting it finish
+# and having scripts/automation/guard-paths.sh refuse the whole result. The guard still runs:
+# these rules are a courtesy to the agent, the guard is the gate.
+
+[permission]
+deny = [
+  "Bash(gh *)",
+  "Edit(.github/**)",
+  "Edit(.claude/**)",
+  "Edit(.grok/**)",
+  "Edit(scripts/automation/**)",
+  "Edit(.agent-in/**)",
+  "Edit(AGENTS.md)",
+  "Edit(CLAUDE.md)",
+  "Edit(LICENSE)",
+]

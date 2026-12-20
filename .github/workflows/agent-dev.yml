@@ -1,0 +1,147 @@
+# Stage 3. A maintainer approves the plan: the label plan:approved on the draft pull request, or
+# the comment "/npp approve plan <code>". The developer agent implements it; this workflow
+# commits the result to the pull request branch and starts CI and independent verification
+# (agent-verify.yml).
+#
+# It also runs when:
+#   - a maintainer adds agent:revise (or comments "/npp revise"), to send the work back with
+#     their review comments
+#   - verification fails and sends the work back automatically (workflow_dispatch)
+#
+# With the repository variable APPROVAL_MODE set to 'code', the label plan:approved no longer
+# approves: only the comment with a one-time code does.
+name: "Agent 3: development"
+
+on:
+  # pull_request_target, not pull_request: the workflow and its scripts come from the default
+  # branch, so a change to them on the agent's branch has no effect here.
+  pull_request_target:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: string
+      round:
+        description: Development round
+        default: "1"
+        type: string
+
+permissions: {}
+
+concurrency:
+  # Every label added to the pull request starts this workflow. The suffix keeps the runs that do nothing
+  # (any other label) out of the queue of the runs that do something.
+  group: agent-dev-${{ github.event.pull_request.number || inputs.pr }}-${{ github.event_name == 'workflow_dispatch' || (github.event.label.name == 'plan:approved' && vars.APPROVAL_MODE != 'code') || github.event.label.name == 'agent:revise' }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  PR: ${{ github.event.pull_request.number || inputs.pr }}
+  ROUND: ${{ inputs.round || '1' }}
+  APPROVAL_MODE: ${{ vars.APPROVAL_MODE }}
+
+jobs:
+  needs-code:
+    if: github.event.label.name == 'plan:approved' && vars.APPROVAL_MODE == 'code'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: scripts/automation/label-needs-code.sh "$PR" plan:approved "approve plan"
+
+  prepare:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'plan:approved' && vars.APPROVAL_MODE != 'code') ||
+      github.event.label.name == 'agent:revise'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    outputs:
+      branch: ${{ steps.pr.outputs.branch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Starting a workflow by hand already requires write access. A label does not.
+      - name: Only people with write access approve a plan
+        if: github.event_name == 'pull_request_target'
+        env:
+          SENDER: ${{ github.event.sender.login }}
+          SENDER_TYPE: ${{ github.event.sender.type }}
+        run: scripts/automation/require-write.sh "$SENDER" "$SENDER_TYPE"
+      - name: Check that this is an open agent pull request in this repository
+        id: pr
+        run: |
+          info=$(gh api "repos/$GH_REPO/pulls/$PR")
+          branch=$(jq -r .head.ref <<<"$info")
+          [ "$(jq -r .state <<<"$info")" = open ] || { echo "::error::#$PR is not open"; exit 1; }
+          [ "$(jq -r .head.repo.full_name <<<"$info")" = "$GH_REPO" ] || { echo "::error::#$PR comes from a fork"; exit 1; }
+          case "$branch" in
+            agent/issue-*) ;;
+            *) echo "::error::#$PR is on '$branch', not an agent branch"; exit 1 ;;
+          esac
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      - name: Collect the agent's inputs
+        run: scripts/automation/collect-context.sh dev "$PR" context
+      - uses: actions/upload-artifact@v7
+        with:
+          name: agent-in
+          path: context
+          retention-days: 14
+
+  agent:
+    needs: prepare
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_agent-run.yml
+    with:
+      role: dev
+      ref: ${{ needs.prepare.outputs.branch }}
+      context-artifact: agent-in
+    secrets:
+      XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+
+  publish:
+    needs: [prepare, agent]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    steps:
+      - name: Check out the pipeline (trusted)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: trusted
+          persist-credentials: false
+      - name: Check out a clean copy of the branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.branch }}
+          path: repo
+      - uses: actions/download-artifact@v8
+        with:
+          name: agent-out-dev
+          path: out
+      - name: Commit the result and start verification
+        working-directory: repo
+        env:
+          BASE: ${{ needs.agent.outputs.base-sha }}
+        run: |
+          "$GITHUB_WORKSPACE/trusted/scripts/automation/publish-dev.sh" "$PR" "$GITHUB_WORKSPACE/out" "$BASE" "$ROUND"

@@ -1,5 +1,12 @@
 .DS_Store
-.claude/
+# Claude Code: the shared settings and agents are tracked, per-user state is not.
+.claude/*
+!.claude/settings.json
+!.claude/agents/
+!.claude/launch.json
+# Agent pipeline scratch space (inputs handed to an agent, files it hands back).
+.agent-in/
+.agent-out/
 node_modules/
 dist/
 target/

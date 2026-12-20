@@ -1,0 +1,44 @@
+name: Feature or change
+description: Something NetPathProof should do, or do differently.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem rather than the solution. A maintainer decides whether to hand this to
+        the agent pipeline; if so, a specification is posted here for approval before anything is built.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem?
+      description: Who runs into it, and what happens today.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should happen instead?
+      description: The behaviour you expect, as someone using the app or the CLI would see it.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How would we know it works?
+      description: Optional. Concrete cases that should pass, including ones that should be refused or fail.
+  - type: checkboxes
+    id: platforms
+    attributes:
+      label: Where does it apply?
+      options:
+        - label: Core / CLI
+        - label: Desktop client (Windows, macOS)
+        - label: Mobile client (Android, iOS)
+        - label: Issuer service
+        - label: Specification or report format
+  - type: checkboxes
+    id: promises
+    attributes:
+      label: Product promises
+      options:
+        - label: As far as I can tell this does not require changing any setting on the user's device, sending data without the user's consent, or storing results on the platform.

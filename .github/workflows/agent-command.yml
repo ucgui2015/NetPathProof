@@ -1,0 +1,81 @@
+# Comment commands: the second way to move the pipeline, next to labels. A maintainer (or a chat
+# assistant posting with the maintainer's token) writes "/npp ..." as the first line of a comment
+# on an issue or pull request. scripts/automation/command.sh has the commands and the rules.
+#
+# Approvals need a one-time code from the maintainer's authenticator app. The secrets that check
+# the code, and the token that merges and approves releases, live in the 'chat-approval'
+# environment, which only runs from the default branch. Set it up with
+# scripts/automation/setup-chat-approval.sh; until then every approval by comment is refused.
+name: "Agent: comment commands"
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+concurrency:
+  # One command at a time: the record of used codes is read and then written. The suffix keeps
+  # ordinary comments, which do nothing here, out of the queue.
+  group: npp-command-${{ startsWith(github.event.comment.body, '/npp ') }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  # Anyone can comment on a public repository. Only a maintainer's comment gets as far as the job
+  # that holds the secrets.
+  gate:
+    if: startsWith(github.event.comment.body, '/npp ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      allowed: ${{ steps.check.outputs.allowed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Only people with write access give commands
+        id: check
+        env:
+          AUTHOR: ${{ github.event.comment.user.login }}
+          AUTHOR_TYPE: ${{ github.event.comment.user.type }}
+        run: |
+          if scripts/automation/require-write.sh "$AUTHOR" "$AUTHOR_TYPE"; then
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  command:
+    needs: gate
+    if: needs.gate.outputs.allowed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: chat-approval
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Handle the command
+        env:
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
+          COMMENT_AUTHOR_TYPE: ${{ github.event.comment.user.type }}
+          COMMENT_CREATED: ${{ github.event.comment.created_at }}
+          TARGET: ${{ github.event.issue.number }}
+          IS_PR: ${{ github.event.issue.pull_request && 'true' || 'false' }}
+          TOTP_DEV: ${{ secrets.NPP_TOTP_DEV }}
+          TOTP_RELEASE: ${{ secrets.NPP_TOTP_RELEASE }}
+          OWNER_TOKEN: ${{ secrets.NPP_OWNER_TOKEN }}
+          MERGE_METHOD: ${{ vars.MERGE_METHOD || 'squash' }}
+        run: scripts/automation/command.sh
