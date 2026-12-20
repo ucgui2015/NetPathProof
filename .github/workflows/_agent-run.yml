@@ -134,15 +134,6 @@ jobs:
           command -v bwrap >/dev/null || sudo apt-get install -y -q bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
 
-      # For the job log: which version runs, and which rule files it loads from the work tree.
-      - name: Show what the agent will load
-        continue-on-error: true
-        working-directory: work
-        run: |
-          grok --version
-          grok --trust inspect < /dev/null || grok inspect < /dev/null
-        timeout-minutes: 2
-
       - name: Run the agent
         id: agent
         continue-on-error: true

@@ -44,7 +44,10 @@ mkdir -p "$out"
 args=(
   --no-auto-update
   --cwd "$workdir"
-  --prompt-file "$prompt_file"
+  # The prompt goes in as text, read here. The sandbox covers the whole grok process from its
+  # start, and `strict` reads only the work tree and ~/.grok, so grok cannot open a prompt file
+  # that sits in the trusted checkout next to it.
+  "--single=$(cat "$prompt_file")"
   # One JSON object on stdout when the run ends: the final answer and how the run went.
   --output-format json
   # Load this repository's own rules: AGENTS.md, the permission rules in .grok/config.toml and
@@ -100,8 +103,19 @@ else
     # the environment of the commands the agent runs. The sandbox makes this file read-only to
     # the agent.
     grok_home=${GROK_HOME:-$HOME/.grok}
-    mkdir -p "$grok_home"
+    mkdir -p "$grok_home/hooks"
     cp "$here/grok/ci-config.toml" "$grok_home/config.toml"
+    # The Stop hook, as the runner's own hook. Grok Build finds a project's hooks through the
+    # git root, and it cannot open a SHA-256 repository such as this one ("unknown object
+    # format 'sha256'"), so the hook in .claude/settings.json is never loaded from the work
+    # tree. This is the same entry, taken from the trusted checkout; should a later version
+    # load both, an identical hook runs once.
+    jq '{hooks: .hooks}' "$here/../../.claude/settings.json" >"$grok_home/hooks/npp-project.json"
+    # For the job log: the version, and the rules and hooks this run loads.
+    {
+      grok --version
+      (cd "$workdir" && grok --trust inspect </dev/null)
+    } >&2 || true
   fi
   # Nothing carries over between runs except what is in the repository and in .agent-in/.
   export GROK_MEMORY=0

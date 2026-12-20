@@ -1,6 +1,6 @@
 # 自动化开发流程
 
-版本 0.3 · 2026-12-20 · 状态：已搭建，尚未在 GitHub 上实跑
+版本 0.3.1 · 2026-12-20 · 状态：已合并并启用，正在第一次实跑（进展见第 11 节）
 
 本文说明 NetPathProof 从一条 Issue 到一次发布的自动化流程：哪些步骤由 Agent 完成，哪些步骤必须由人批准，以及这些限制是靠什么保证的。
 
@@ -76,7 +76,7 @@ flowchart TD
 
 | 能力 | 用在哪 | 换来什么 |
 | --- | --- | --- |
-| **Stop hook**（兼容 Claude Code 的格式和配置文件） | 开发 Agent。它读的就是 `.claude/settings.json` 里那一个 hook | 开发 Agent 想收工时，`stop-gate.sh` 跑检查，不通过就把输出退给它继续修，最多 6 次。以前要等它收工、提交、跑完 CI 和验证 Agent 才发现测试没过，白跑一整轮 |
+| **Stop hook**（兼容 Claude Code 的格式和配置文件） | 开发 Agent。用的就是 `.claude/settings.json` 里那一个 hook；流水线里由 `run-agent.sh` 把它装成 CI 机器自己的 hook（原因见第 11 节） | 开发 Agent 想收工时，`stop-gate.sh` 跑检查，不通过就把输出退给它继续修，最多 6 次。以前要等它收工、提交、跑完 CI 和验证 Agent 才发现测试没过，白跑一整轮 |
 | **工具白名单** `--tools` | 规格 Agent 只有读文件、搜索、列目录三个工具 | 读公开 Issue 文字的那个 Agent 没有 shell、不能写文件、不能上网。被诱导了也无事可做 |
 | **子进程环境变量策略** `shell_environment_policy` | 流水线里所有 Agent | Agent 运行的命令（包括它刚写的代码）看不到 API 密钥。这是上一版留下的主要风险 |
 | **结构化输出** `--json-schema` | 验证 Agent 的结论 | 结论的格式由 Grok Build 校验，不再依赖 Agent 自己把 JSON 文件写对 |
@@ -146,7 +146,7 @@ Agent 的产出只以两种形式离开它的机器：一个补丁文件，和 `
 **仍然存在的风险，需要你知道：**
 
 - 环境变量策略和沙盒都是 Grok Build 的功能，没有在 CI 上实测过。在确认它们生效之前，仍然建议使用专门为本仓库创建、设置了消费上限的密钥。
-- 流水线里 Agent 加载的项目规则和 hook 来自它工作的那个分支。Agent 自己改不了这些文件，但任何有写权限的人推到 `agent/issue-*` 分支上的改动会被加载。这个仓库只有你一个人有写权限。
+- 流水线里 Agent 加载的项目规则来自它工作的那个分支，Stop hook 调用的 `stop-gate.sh` 也是。Agent 自己改不了这些文件，但任何有写权限的人推到 `agent/issue-*` 分支上的改动会被加载。这个仓库只有你一个人有写权限。
 - 来自 fork 的 PR 不会被 Agent 验证（同样是因为密钥）。要验证外部贡献，先把分支推到本仓库。
 - `enforce_admins` 是关闭的：你作为管理员可以绕过分支保护。这是有意的，因为单人仓库里你无法批准自己的 PR。闸门 3 对 Agent 的 PR 是强制的，对你自己的 PR 靠自觉。
 
@@ -200,9 +200,26 @@ Agent 的产出只以两种形式离开它的机器：一个补丁文件，和 `
    | `MAX_DEV_ROUNDS` | 开发轮数上限，含首轮（默认 3） |
    | `AGENT_SANDBOX` | 覆盖沙盒档位，只用于排查沙盒启动失败 |
 
-5. **用一条小 Issue 试跑一遍。** 建议选一个只动文案或只加一条测试的改动。先看 agent 作业里「Show what the agent will load」一步的日志，确认 `AGENTS.md` 和项目规则被加载了。
+5. **用一条小 Issue 试跑一遍。** 建议选一个只动文案或只加一条测试的改动。先看 agent 作业里「Run the agent」一步开头的日志，确认 `AGENTS.md`、项目规则和 Stop hook 被加载了。
 
 ## 11. 已验证和未验证
+
+### 第一次实跑（2026-12-20）
+
+合并进 `main` 并运行 `bootstrap-github.sh --apply` 之后，在 GitHub 上实际确认的：
+
+- 所有工作流被 GitHub 正常解析。`main` 上的 CI 通过；发布工作流的五个打包作业全部成功（三个平台的命令行、macOS 和 Windows 的桌面包），版本没变所以没有发布。
+- 仓库设置生效：十个标签、两个需要审批的环境、`main` 的分支保护，都从 GitHub 读回来核对过。
+- 给 Issue 加 `agent:spec` 标签能触发规格阶段，收集、Agent、发布三个作业依次运行。Agent 失败时，Issue 下收到失败说明，标签被撤掉。
+- Grok Build（1.0.116）在 Ubuntu 机器上能安装，加载了 `AGENTS.md`、`CLAUDE.md`、54 条权限规则和 `verifier` 子 Agent。
+- `strict` 沙盒在 Ubuntu 机器上确实生效：它拦住了对工作目录之外文件的读取。
+
+实跑发现并已修掉的两个问题：
+
+- **规格 Agent 读不到提示词。** 沙盒从 `grok` 进程启动时就生效，`strict` 只允许读工作目录和 `~/.grok`，而提示词文件在可信检出里。现在由 `run-agent.sh` 读出提示词，作为文本传给 `grok`。
+- **项目里的 Stop hook 没有被加载。** Grok Build 靠 git 根目录找项目 hook，而它打不开 SHA-256 格式的仓库（本仓库就是），报 `unknown object format 'sha256'`。权限规则和 `AGENTS.md` 不受影响。现在由 `run-agent.sh` 把同一条 hook 从可信检出装到 `~/.grok/hooks/` 下，作为 CI 机器自己的 hook。在本机用 Grok Build 时仍有这个问题，需要自己把这条 hook 放进 `~/.grok/hooks/`。
+
+这两处修复还没有在 GitHub 上跑过。规格阶段之后的各阶段（计划、开发、验证、评论指令、发布审批）也都还没有实跑。
 
 在本机验证过的：
 
@@ -227,14 +244,13 @@ Agent 的产出只以两种形式离开它的机器：一个补丁文件，和 `
 
 没有验证的，第一次实跑时要留意：
 
-- **Grok Build 的沙盒能否在 GitHub 的 Ubuntu 机器上启动。** 它在 Linux 上用 Landlock 和 bubblewrap，而 Ubuntu 24.04 默认限制 bubblewrap 需要的内核功能。工作流里已经加了安装和放开限制的两行，但没有实测。启动失败的话，先用 `AGENT_SANDBOX` 变量定位问题。
+- **`workspace` 沙盒能否在 GitHub 的 Ubuntu 机器上正常工作。** `strict` 已经确认生效，计划、开发、验证三个阶段用的 `workspace` 还没有跑到。它在 Linux 上用 Landlock 和 bubblewrap，而 Ubuntu 24.04 默认限制 bubblewrap 需要的内核功能，工作流里已经加了安装和放开限制的两行。启动失败的话，先用 `AGENT_SANDBOX` 变量定位问题。
 - **沙盒里的 cargo 和 pnpm。** `workspace` 沙盒只允许写仓库目录和 `/tmp`，所以工作流把两者的缓存目录都挪到了 `/tmp` 下。没有实测。
 - **环境变量策略是否如文档所述。** 即子进程确实拿不到密钥。可以在试跑的 Issue 里让开发 Agent 运行 `env`，看输出里有没有 `XAI_API_KEY`。
-- **工作流在 GitHub 上的实际运行。** 没有推送，所以没有被 GitHub 解析和执行过，也没有用 actionlint 检查。
 - **手动触发的 CI 能否满足分支保护的必需检查。** Agent 的提交是用工作流令牌推送的，不会自动触发 CI，所以由 `publish-dev.sh` 显式触发。按 GitHub 的规则，检查结果挂在提交上，应该能被分支保护认到，但没有实测。如果认不到，改用一个 GitHub App 的令牌推送。
 - **评论指令在 GitHub 上的实际运行。** 尤其是三点：工作流令牌能否触发其他工作流的手动运行；`chat-approval` 环境的密钥能否被评论触发的作业读到；所有者令牌的三项权限是否正好够合并和批准发布。
 - **Grok Bot 一侧完全没有实测。** 技能文件的格式、它的电脑上有没有 `jq`、密钥能否稳定地进到环境变量里，都只来自文档和论坛。
-- **Windows 桌面包。** 项目至今没有在 Windows 上构建过客户端，发布工作流里这一项标为实验性，失败不阻塞发布。
+- **Windows 桌面包能否正常安装和运行。** 发布工作流已经能构建出安装包，但没有人装过。这一项仍标为实验性，失败不阻塞发布。
 - **`.claude/settings.json` 里的 Claude Code 沙盒配置。** 放行的目录和域名是按 cargo 和 pnpm 的需要写的，没有在开启沙盒的会话里实测。遇到被沙盒拦住的命令，Claude 会请求你批准在沙盒外重试。
 
 ## 12. 「上架」目前指什么
